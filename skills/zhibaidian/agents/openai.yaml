@@ -1,4 +1,4 @@
 interface:
   display_name: "直白点 (zhibaidian)"
   short_description: "揪出生造词和不必要的术语，改回直白说法"
-  default_prompt: "Use $zhibaidian to find undefined coined terms, mismatched labels, misused or unnecessary terminology, unexpanded acronyms, and abstraction standing in for mechanism, then rewrite them into plain statements of what actually happens without adding facts. While this skill is active, write your own replies and explanations for the task the same way."
+  default_prompt: "Use $zhibaidian to find undefined coined terms, mismatched labels, misused or unnecessary terminology, unexpanded acronyms, abstraction standing in for mechanism, contrasts against points nobody raised, and qualifiers the reader can't use (pre-empting misreadings, empty disclaimers, repeated caveats, trailing self-limitations), then rewrite them into plain statements of what actually happens, conclusion first, without adding facts or widening any claim. While this skill is active, write your own replies and explanations for the task the same way."
