@@ -55,9 +55,17 @@ On this host the password dialog can fail to appear without an error.
 Restart Weston before opening a new askpass dialog. **Restarting disconnects
 WSLg apps and can lose unsaved work.** Audio may briefly drop out.
 
-Immediately before restarting, run [scripts/check-gui-apps.sh](scripts/check-gui-apps.sh)
-with Bash using its path relative to this skill's directory. It only inspects
-X11 and Wayland connections. It ignores exactly `/usr/bin/pulseaudio` and
+Immediately before restarting, set `SKILL_DIR` in the same shell to the
+absolute WSL path of the directory containing this `SKILL.md`. Always run
+[the GUI check](scripts/check-gui-apps.sh) through Bash. This works even
+when Magpie installs the script with mode `0644`. Leave its permissions unchanged.
+
+```bash
+bash "$SKILL_DIR/scripts/check-gui-apps.sh"
+```
+
+The script only inspects X11 and Wayland connections. It ignores exactly
+`/usr/bin/pulseaudio` and
 `/usr/libexec/xdg-desktop-portal-gtk`, which recovered in local tests.
 
 | Output and exit code | Action |
