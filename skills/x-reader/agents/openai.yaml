@@ -1,0 +1,13 @@
+interface:
+  display_name: "X Reader"
+  short_description: "读取、翻译和总结公开的 X 推文、配图、作者后续帖及评论区讨论"
+  default_prompt: "使用 $x-reader 阅读这条推文，用中文概括作者观点和相关讨论，并附原帖链接。"
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+policy:
+  products:
+    - "chatgpt"
+    - "codex"
+    - "api"
+    - "atlas"
+  allow_implicit_invocation: true
