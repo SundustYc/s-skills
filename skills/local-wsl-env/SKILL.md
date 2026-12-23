@@ -1,133 +1,117 @@
 ---
 name: local-wsl-env
 description: >-
-  This WSL machine's host-specific execution environment; all commands and
-  paths exist only inside WSL. Documents passwordless sudo for a fixed
-  whitelist of maintenance commands (/etc/sudoers.d/agent: apt, apt-get, dpkg,
-  systemctl, service) and, for all other commands, sudo via a graphical
-  ssh-askpass dialog (SUDO_ASKPASS, ssh-askpass-notify, sudo -A). Use when an
-  agent needs root or sudo inside WSL, a password prompt, askpass, a graphical
-  password dialog, cannot use an interactive TTY sudo, or when a
-  Windows-native agent must run something inside this WSL machine. Not for
-  Windows-side elevation (Windows has its own unrelated sudo.exe).
+  Use for this machine's WSL environment (本机 WSL 环境), including shell
+  paths, development tools, proxy, Docker, NVIDIA/CUDA, WSLg and sudo
+  (passwordless commands, sudo -A, ssh-askpass). Applies inside Ubuntu and
+  from Windows targeting this distro. Skip generic Linux questions and
+  Windows-side elevation.
 metadata:
-  short-description: WSL host environment; sudo whitelist + ssh-askpass
+  short-description: Local WSL environment, toolchains, WSLg and sudo
 ---
 # Local WSL execution environment
 
-Host-specific notes for this machine's WSL environment, for agents running in
-it or reaching into it. Do not treat these paths or wrappers as portable.
+This machine runs Ubuntu 24.04 on WSL 2 as user `s`. Projects normally live
+under `/home/s/project`. For environment checks and troubleshooting, read
+the relevant section of the [local environment notes](references/environment.md).
+They cover login-shell PATH differences, Python and Node.js, the local proxy,
+Docker, CUDA compiler selection, WSLg and sandbox limitations.
 
-This skill covers two sudo paths: a NOPASSWD whitelist for routine commands,
-and graphical ssh-askpass for everything else.
+## Choose the shell
 
-<!-- Maintainer note: write new sections as WSL-native bash. Do not add
-per-topic wsl.exe wrappers — "Access from outside WSL" covers cross-side
-invocation once. -->
+Run the commands below in WSL Bash. From Windows PowerShell, use the target
+distro's Bash, for example `wsl.exe -d Ubuntu -e bash -lc 'sudo -n -l'`.
+Windows `sudo.exe` is unrelated. Run the GUI check and restart in the same
+distro as the password prompt.
 
-## Access from outside WSL
+## Sudo
 
-Everything in this skill — paths like `/home/s/...`, wrappers, environment
-variables — exists only **inside WSL**. How to consume it depends on where you run:
+Use sudo only for authorized work that needs root. Passwordless access
+does not expand the task. Skip the rest of this file for unprivileged work.
 
-- **Already inside WSL**: run the snippets as written.
-- **Windows-native agent** (e.g. Codex Desktop in PowerShell): wrap every
-  command in a WSL login shell, e.g.:
+### 1. Check whether a password is needed
 
-  ```powershell
-  wsl -e bash -lc 'SUDO_ASKPASS=/home/s/bin/ssh-askpass-notify sudo -A whoami'
-  ```
+The following commands have `NOPASSWD` on this host. Check `sudo -n -l` if
+the policy may have changed.
 
-  Do NOT run these commands in PowerShell: Windows 11 ships its own unrelated
-  `sudo.exe`, and the WSL paths do not exist on the Windows side.
-
-GUI output (password dialogs, notifications) appears on the Windows desktop via
-WSLg no matter which side launched the command. Commands that wait for GUI
-input need a generous timeout (about 2 minutes) — Windows-side harnesses often
-default to much shorter.
-
-## sudo without password (whitelisted commands)
-
-`/etc/sudoers.d/agent` grants user `s` NOPASSWD for (any args allowed):
-
-- `/usr/bin/apt`, `/usr/bin/apt-get`, `/usr/bin/dpkg`
-- `/usr/bin/systemctl`, `/usr/sbin/service`
-
-For these, run plain `sudo <command>` — no `-A`, no askpass, from either side
-of WSL. For anything else, use the askpass flow below and expect a GUI dialog
-on the user's side.
-
-## sudo via ssh-askpass
-
-Agent shells here have no sudo TTY. Do **not** run bare `sudo` for
-non-whitelisted commands (it will fail with `a password is required` or
-hang). Do **not** point `SUDO_ASKPASS` at `/usr/bin/ssh-askpass` directly if
-the caller needs progress text — that binary prints nothing to the terminal
-until `sudo` finishes.
-
-**First, check the credential cache.** A successful GUI sudo is cached for
-**2 hours**, shared by all of user `s`'s shells (`/etc/sudoers.d/timestamp`:
-`timestamp_timeout=120`, `timestamp_type=global`). So after one successful
-GUI sudo, run any later `sudo` directly — no pkill, no askpass, no password.
-Only when a `sudo` call fails with `a password is required` (ticket expired)
-do the full flow below.
-
-**Before each askpass sudo, restart the WSLg compositor.** Agents cannot
-tell whether the dialog actually painted, and weston wedges often on this
-machine (long uptime, sleep/hibernate cycles, Fast Startup enabled), so do
-not try to detect a stuck dialog — just restart first, and wait for it to
-come back (a dialog opened too early shows GTK warnings / an empty warning
-box; cancel and retry):
-
-```bash
-wsl.exe --system sh -lc "pkill -9 weston"
-until wsl.exe --system sh -lc "pgrep -x weston >/dev/null"; do sleep 1; done
-sleep 5
-SUDO_ASKPASS=/home/s/bin/ssh-askpass-notify sudo -A <command>
-```
-
-The pkill works from inside WSL as written (via interop) and needs no sudo —
-a bare in-WSL `pkill weston` does **not** work: weston lives in the WSLg
-system distro's own PID namespace, invisible to user distros. If WSL interop
-is broken too, run the same pkill from PowerShell instead.
-
-Side effect: the pkill **closes all currently open WSL GUI apps** (browsers,
-editors). If the user has WSL GUI apps open, warn them before running it.
-
-Use the wrapper (calls `/usr/bin/ssh-askpass`, status on stderr, password only
-on stdout):
-
-```bash
-SUDO_ASKPASS=/home/s/bin/ssh-askpass-notify sudo -A <command>
-```
-
-Example:
-
-```bash
-SUDO_ASKPASS=/home/s/bin/ssh-askpass-notify sudo -A whoami
-```
-
-`DISPLAY` is typically `:0` (WSLg). The user types the password in a GUI
-window on their side. Give the command a long enough wait (about 2 minutes).
-
-### Expected stderr
-
-| Line | When |
+| Executable | Allowed arguments |
 |---|---|
-| `ssh-askpass: waiting for password (graphical dialog)` | Dialog is about to open; wait for the user |
-| `ssh-askpass: submitted, continuing` | User submitted; `sudo` continues |
-| `ssh-askpass: cancelled or failed (exit …)` | Cancel or askpass error |
+| `/usr/bin/apt`, `/usr/bin/apt-get`, `/usr/bin/dpkg` | Any |
+| `/usr/bin/systemctl`, `/usr/sbin/service` | Any |
+| `/usr/bin/tee` | Only `/proc/sys/vm/drop_caches` as the sole argument |
 
-Wrong password: `sudo` retries askpass up to **3** times (a line per attempt),
-then `sudo: 3 incorrect password attempts` and a non-zero exit.
+- For a matching command, run `sudo -n -- <command> [args...]` once. Skip Weston.
+- Otherwise check the shared credential cache with `LC_ALL=C sudo -Nnv`.
+  This checks without running the intended command or refreshing the ticket.
+  The local timeout is 120 minutes across user `s`'s shells.
+- If the check succeeds, run `sudo -n -- <command> [args...]` once. Skip Weston.
+- Continue below only when sudo itself reports that a password is required
+  before the command starts. Handle sandbox restrictions, policy denials and
+  command errors separately. Never replay a command based on exit status alone.
 
-### Rules
+### 2. Check GUI apps before restarting Weston
 
-- Never log, echo, or paste the password.
-- Do not `export SUDO_ASKPASS` into the user shell profile unless asked.
-- Do not change `/usr/bin/ssh-askpass`.
-- Do not edit `/etc/sudoers.d/agent` or `/etc/sudoers.d/timestamp` unless the
-  user asks. Never whitelist editors or shells (`vim`, `sh`, `less`, …) —
-  they escape to a full root shell.
-- After a successful `sudo -A`, drop privileges in later commands unless root
-  is still required.
+On this host the password dialog can fail to appear without an error.
+Restart Weston before opening a new askpass dialog. **Restarting disconnects
+WSLg apps and can lose unsaved work.** Audio may briefly drop out.
+
+Immediately before restarting, run [scripts/check-gui-apps.sh](scripts/check-gui-apps.sh)
+with Bash using its path relative to this skill's directory. It only inspects
+X11 and Wayland connections. It ignores exactly `/usr/bin/pulseaudio` and
+`/usr/libexec/xdg-desktop-portal-gtk`, which recovered in local tests.
+
+| Output and exit code | Action |
+|---|---|
+| `CLEAR` (0) | Proceed without an extra question. |
+| `ACTIVE` (1) | Name the apps, explain that unsaved work may be lost and ask before restarting. |
+| `UNKNOWN` (2), missing script or check failure | Explain what could not be checked and ask before restarting. |
+
+If the sandbox blocks inspection, use the host's normal approval mechanism
+to retry the read-only check where permitted. If the user closes the apps,
+check again. Without clearance or explicit restart approval, leave Weston alone.
+
+### 3. Restart once and wait for recovery
+
+Weston lives in the WSLg system distro. A local `pkill` cannot reach it.
+Run this Bash block only after step 2. It waits up to 30 seconds for a new
+PID, including five seconds for the display to settle. On failure, stop
+and report the error. Do not loop over restarts.
+
+```bash
+timeout 30s bash -c '
+  set -eu
+  cd /mnt/c
+  system_distro() { wsl.exe --distribution "${WSL_DISTRO_NAME:?}" --system "$@"; }
+  old=$(system_distro pgrep -x weston)
+  [[ $old =~ ^[0-9]+$ ]] || exit 1
+  system_distro pkill -9 -x weston
+  while sleep 1; do
+    new=$(system_distro pgrep -x weston) || continue
+    if [[ $new =~ ^[0-9]+$ && $new != "$old" ]]; then
+      sleep 5
+      [[ $(system_distro pgrep -x weston) == "$new" ]] || exit 1
+      exit 0
+    fi
+  done
+  exit 1
+'
+```
+
+### 4. Open the password dialog
+
+Use the wrapper for this command only. For example, with the authorized
+command and arguments stored in a Bash array named `command_args`:
+
+```bash
+SUDO_ASKPASS=/home/s/bin/ssh-askpass-notify sudo -A -- "${command_args[@]}"
+```
+
+Allow about two minutes for the user to enter the password on the Windows
+desktop. The wrapper reports progress on stderr. `waiting for password`
+means the dialog was requested. `submitted` means sudo received input and
+may retry an incorrect password. On cancellation, timeout or failure, stop
+and report the outcome. Check whether the command ran before considering a retry.
+
+Never run the wrapper on its own or capture its password output. Do not
+persist `SUDO_ASKPASS`, modify `/usr/bin/ssh-askpass`, or change sudoers
+as part of this flow. Return to unprivileged commands as soon as possible.

@@ -1,4 +1,4 @@
 interface:
   display_name: "Local WSL execution environment"
-  short_description: "WSL host environment; sudo via ssh-askpass"
-  default_prompt: "Use $local-wsl-env for this machine's sudo/ssh-askpass flow before running privileged commands."
+  short_description: "Local WSL environment, toolchains, WSLg and sudo"
+  default_prompt: "Use $local-wsl-env to check this machine's WSL setup and choose the right shell, tools and permissions for the task."

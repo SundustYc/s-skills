@@ -1,11 +1,14 @@
 # s-skills
 
-自用的 Agent Skill 库，按需往 `skills/` 里加 skill。
+自用的 Agent Skill 库。安装或加载时只选 `skills/` 下需要的目录。
 
-当前 skill：
+## 当前维护
 
-- `kb-route`：把知识库查找和可复用知识写入路由到 Obsidian vault
-- `kimi-code`：告知其他 agent 如何调用 Kimi Code CLI（`kimi`）
-- `local-wsl-env`：本机 WSL 特有执行环境（目前仅 ssh-askpass / `sudo -A`）
+- [kb-route](skills/kb-route/SKILL.md) — 定位 Obsidian 知识库，按库内约定查找或写入笔记。
+- [kimi-code](skills/kimi-code/SKILL.md) — 从 WSL 或 Windows 调用 Kimi Code CLI，运行任务、恢复会话和排查调用失败。
+- [local-wsl-env](skills/local-wsl-env/SKILL.md) — 记录[本机 WSL 环境](skills/local-wsl-env/references/environment.md)，包括开发工具、网络代理、Docker、GPU 和 WSLg。说明 sudo 免密规则、凭据缓存和图形密码输入，重启 Weston 前检查 GUI 应用。
 - [x-reader](skills/x-reader/SKILL.md) — 通过第三方 FxTwitter 读取、翻译或总结公开的 X / Twitter 推文、配图、作者串和评论区，无需登录。
-- `zhibaidian`（直白点）：揪出生造词、"准确但读者不需要"的术语（门控、闭环、合同这类）、"不是 X 而是 Y"式没人问过的对立项，以及替读者预设误解、反复加限定、结尾补自我限制这类读者用不上的限定，改回直白说法，结论先说；用户说"直白点"或点名时启用，启用后也约束 agent 在这次任务里自己写的内容；中英文同规则；和 shuorenhua 分工，只管"正确但费解"
+
+## 已归档
+
+- [zhibaidian（直白点）](archive/zhibaidian/SKILL.md) — 改写费解的技术表达，让 Agent 直接说明做了什么。已暂停维护，原有规则和示例保留在 `archive/`。

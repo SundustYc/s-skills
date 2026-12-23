@@ -1,13 +1,9 @@
 ---
 name: kb-route
 description: >-
-  Route Obsidian knowledge-base lookups and reusable-knowledge capture to the
-  user's vault after reading its AGENT.md. Use when an agent needs the vault
-  path, local conventions, knowledge-base / 知识库 / 笔记库 routing, or to propose
-  writing reusable results into the vault. Do not use for Obsidian-flavored
-  Markdown, CLI usage, Bases, or Canvas files unless vault location or
-  write-approval policy is also needed; use obsidian-markdown, obsidian-cli,
-  obsidian-bases, or json-canvas for those.
+  Locate the user's Obsidian vault (知识库 / 笔记库) for lookups, note capture,
+  and questions about local conventions or write approval. Skip this skill
+  for general Obsidian formatting and CLI questions.
 metadata:
   short-description: Route work to the Obsidian knowledge base
 ---
@@ -30,12 +26,6 @@ Before searching, interpreting, or changing vault content, read `AGENTS.md` at t
 It contains the vault-specific structure, conventions, and operating rules. If that file is missing
 or cannot be read, tell the user before making vault-specific assumptions or edits.
 
-This check is especially relevant when:
-
-- looking up related knowledge before starting a complex task;
-- checking how a topic, folder, tag, property, or note should be organized; or
-- deciding where reusable results from the current task belong.
-
 ## Use Existing Obsidian Skills
 
 Load and follow the relevant installed Obsidian skill in addition to this route skill:
@@ -46,8 +36,8 @@ Load and follow the relevant installed Obsidian skill in addition to this route 
 - `obsidian-bases` for `.base` files; and
 - `json-canvas` for `.canvas` files.
 
-Use only the skills relevant to the requested artifact or operation; this skill does not replace
-their detailed format or tool instructions.
+If a relevant skill is missing, use the vault's conventions and available tools for work
+you can verify. Flag any operation you cannot complete reliably.
 
 If Obsidian is not running, do not treat the CLI as available. Read and search the vault on its
 filesystem path (native to your environment), or ask the user to open Obsidian when a CLI-only
@@ -55,11 +45,12 @@ operation is required.
 
 ## Reusable Knowledge and Writes
 
-When work produces knowledge that may be useful later, first explain to the user what should be
-captured and the proposed vault path or note. Ask whether they want it written to the knowledge
-base. Write only after the user confirms, then follow `AGENT.md` and the relevant Obsidian skill.
+- **Lookup or review** ("帮我查一下知识库"): read only.
+- **Explicit write** ("把这次结论记到知识库"): the request authorizes that write.
+  Follow `AGENTS.md` and the relevant format conventions without asking for confirmation again.
+  If the request and vault conventions leave the target or scope ambiguous, clarify only that point.
+- **Agent suggestion**: explain what is worth saving and propose a note or path.
+  Wait for the user's approval before writing.
 
-A request to inspect or search the vault does not by itself authorize writing to it. Keep temporary
-notes, drafts, and task-specific output outside the vault unless the user explicitly approves a
-vault write. Do not copy vault notes into the current project; the vault is the knowledge store,
-and the project is separate working files.
+Keep temporary notes, drafts, and task-specific output outside the vault unless requested.
+Do not copy vault notes into the current project.
